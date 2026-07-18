@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智水云控 — APSIM模型驱动的棉田灌排肥协同与回水循环利用系统</title>
+<style>
+:root {
+  --primary: #0d9488;
+  --primary-dark: #0f766e;
+  --primary-light: #ccfbf1;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+  --bg: #f0f9f6;
+  --card-bg: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --shadow: 0 4px 24px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.1);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 30%, #f8fafc 60%, #ecfeff 100%); color: var(--text); min-height: 100vh; line-height: 1.6; }
+.header { background: linear-gradient(135deg, #0d9488 0%, #0f766e 40%, #115e59 100%); color: white; padding: 28px 40px; box-shadow: 0 4px 32px rgba(13,148,136,0.25); position: relative; overflow: hidden; }
+.header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 250px; height: 250px; background: rgba(255,255,255,0.04); border-radius: 50%; }
+.header::after { content: ''; position: absolute; bottom: -80px; left: 20%; width: 300px; height: 300px; background: rgba(255,255,255,0.03); border-radius: 50%; }
+.header-content { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 12px; }
+.header h1 .icon { font-size: 2rem; }
+.header .subtitle { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+.header .badge { background: rgba(255,255,255,0.18); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); padding: 8px 18px; border-radius: 24px; font-size: 0.8rem; font-weight: 500; }
+.container { max-width: 1400px; margin: 0 auto; padding: 24px 32px 48px; }
+.status-bar { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.status-card { flex: 1; min-width: 180px; background: var(--card-bg); border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 16px; transition: transform 0.2s, box-shadow 0.2s; border: 1px solid var(--border); }
+.status-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.status-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; }
+.status-icon.soil { background: #fef3c7; color: #d97706; }
+.status-icon.fert { background: #dbeafe; color: #2563eb; }
+.status-icon.drain { background: #d1fae5; color: #059669; }
+.status-icon.recycle { background: #ede9fe; color: #7c3aed; }
+.status-info .label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 500; }
+.status-info .value { font-size: 1.25rem; font-weight: 700; }
+.status-info .detail { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+@media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+.card { background: var(--card-bg); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.card-header .card-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+.card-header h3 { font-size: 1.1rem; font-weight: 700; }
+.card-header .card-icon.teal { background: #ccfbf1; color: #0d9488; }
+.card-header .card-icon.blue { background: #dbeafe; color: #2563eb; }
+.card-header .card-icon.amber { background: #fef3c7; color: #d97706; }
+.card-header .card-icon.purple { background: #ede9fe; color: #7c3aed; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+.form-group label .hint { font-weight: 400; color: var(--text-secondary); font-size: 0.75rem; }
+.form-row { display: flex; gap: 12px; }
+.form-row > * { flex: 1; }
+input[type="number"] { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 0.95rem; transition: all 0.2s; background: #f8fafc; font-family: inherit; }
+input[type="number"]:focus { outline: none; border-color: var(--primary); background: white; box-shadow: 0 0 0 4px rgba(13,148,136,0.08); }
+input[type="range"] { width: 100%; accent-color: var(--primary); }
+.btn { padding: 10px 22px; border: none; border-radius: var(--radius-sm); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); box-shadow: 0 4px 16px rgba(13,148,136,0.3); }
+.btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.result-box { margin-top: 16px; padding: 18px 20px; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; transition: all 0.3s; }
+.result-box.irrigate { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.result-box.safe { background: #f0fdf4; color: #065f46; border: 1px solid #a7f3d0; }
+.result-box.warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.result-box.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.result-box .result-icon { font-size: 1.5rem; flex-shrink: 0; }
+.gauge-container { display: flex; flex-direction: column; align-items: center; margin: 8px 0 16px; }
+.gauge-svg { width: 180px; height: 110px; }
+.gauge-value { font-size: 2rem; font-weight: 800; margin-top: -10px; }
+.gauge-label { font-size: 0.8rem; color: var(--text-secondary); }
+.progress-bar-bg { width: 100%; height: 28px; background: #e5e7eb; border-radius: 14px; overflow: hidden; position: relative; margin: 8px 0; }
+.progress-bar-fill { height: 100%; border-radius: 14px; transition: width 0.5s ease; position: relative; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.8rem; }
+.progress-threshold { position: absolute; top: -2px; width: 3px; height: 32px; background: var(--danger); border-radius: 2px; z-index: 2; }
+.progress-threshold::after { content: '0.68'; position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; color: var(--danger); font-weight: 700; white-space: nowrap; }
+.forecast-row { display: flex; gap: 12px; margin: 12px 0; }
+.forecast-card { flex: 1; text-align: center; padding: 16px 12px; border-radius: var(--radius-sm); border: 2px solid var(--border); transition: all 0.2s; }
+.forecast-card.rainy { border-color: #60a5fa; background: #eff6ff; }
+.forecast-card.storm { border-color: #f87171; background: #fef2f2; }
+.forecast-card .day { font-size: 0.8rem; color: var(--text-secondary); font-weight: 600; }
+.forecast-card .rain { font-size: 1.4rem; font-weight: 800; margin: 4px 0; }
+.forecast-card .icon { font-size: 2rem; }
+.simple-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.simple-table th, .simple-table td { padding: 10px 14px; text-align: left; font-size: 0.88rem; border-bottom: 1px solid var(--border); }
+.simple-table th { background: #f8fafc; font-weight: 700; color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; }
+.simple-table tr:hover td { background: #f8fafc; }
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+.alert-banner { padding: 14px 20px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.9rem; margin-top: 16px; }
+.alert-banner.emergency { background: #fef2f2; color: #991b1b; border-left: 4px solid #dc2626; }
+.alert-banner.normal { background: #f0fdf4; color: #065f46; border-left: 4px solid #10b981; }
+.footer { text-align: center; padding: 20px; color: var(--text-secondary); font-size: 0.78rem; border-top: 1px solid var(--border); margin-top: 32px; }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+.pulse { animation: pulse 2s infinite; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+.tag-red { background: #fee2e2; color: #991b1b; }
+.tag-green { background: #d1fae5; color: #065f46; }
+.tag-yellow { background: #fef3c7; color: #92400e; }
+.tag-blue { background: #dbeafe; color: #1e40af; }
+.range-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+.slider-group { margin: 12px 0; }
+.slider-group .slider-header { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 2px; }
+.slider-group .slider-header span:last-child { font-weight: 700; color: var(--primary); }
+.decision-box { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: white; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow-lg); }
+.decision-box h3 { font-size: 1.2rem; margin-bottom: 8px; }
+.decision-box .decision-items { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+.decision-item { flex: 1; min-width: 150px; background: rgba(255,255,255,0.12); border-radius: var(--radius-sm); padding: 14px 18px; backdrop-filter: blur(4px); }
+.decision-item .d-label { font-size: 0.75rem; opacity: 0.8; }
+.decision-item .d-value { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="header"><div class="header-content"><div><h1><span class="icon">💧</span>智水云控</h1><div class="subtitle">APSIM模型驱动的棉田灌排肥协同与回水循环利用系统</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><span class="badge">📋 反馈控制</span><span class="badge">⚡ 应急预判</span><span class="badge">♻️ 回水循环</span></div></div></div>
+<div class="container">
+<div class="status-bar">
+<div class="status-card"><div class="status-icon soil">🌱</div><div class="status-info"><div class="label">有效水占比 FASW</div><div class="value" id="status-fasw">--</div><div class="detail">阈值：0.68</div></div></div>
+<div class="status-card"><div class="status-icon fert">🧪</div><div class="status-info"><div class="label">净施肥量</div><div class="value" id="status-fert">-- kg/ha</div><div class="detail">供需平衡法</div></div></div>
+<div class="status-card"><div class="status-icon drain">🌧️</div><div class="status-info"><div class="label">排水状态</div><div class="value" id="status-drain">--</div><div class="detail">未来三日预判</div></div></div>
+<div class="status-card"><div class="status-icon recycle">♻️</div><div class="status-info"><div class="label">回水养分贡献</div><div class="value" id="status-recycle">-- kg/ha</div><div class="detail">节肥量</div></div></div>
+</div>
+<div class="grid-2">
+<div class="card" id="soil-module">
+<div class="card-header"><div class="card-icon teal">💧</div><h3>模块一 · 土壤水分监测与灌溉决策</h3></div>
+<div class="form-row">
+<div class="form-group"><label>田间持水量 θ<sub>FC</sub> <span class="hint">(体积含水量 %)</span></label><input type="number" id="fc" value="30" step="0.1" min="10" max="55" onchange="calcSoil()"></div>
+<div class="form-group"><label>萎蔫系数 θ<sub>WP</sub> <span class="hint">(体积含水量 %)</span></label><input type="number" id="wp" value="12" step="0.1" min="2" max="30" onchange="calcSoil()"></div>
+</div>
+<div class="form-row">
+<div class="form-group"><label>当前土壤含水量 θ<sub>current</sub> <span class="hint">(%)</span></label><input type="number" id="current-moisture" value="22" step="0.1" min="0" max="55" onchange="calcSoil()"></div>
+<div class="form-group"><label>根系层深度 <span class="hint">(cm)</span></label><input type="number" id="root-depth" value="60" step="1" min="10" max="150" onchange="calcSoil()"></div>
+</div>
+<div class="slider-group"><div class="slider-header"><span>当前含水量快速调节</span><span id="slider-val">22.0%</span></div><input type="range" id="moisture-slider" min="0" max="55" value="22" step="0.1" oninput="sliderUpdate()"><div class="range-labels"><span>0%</span><span>萎蔫系数</span><span>田间持水量</span><span>55%</span></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><span style="font-size:0.78rem;color:var(--text-secondary);line-height:2;">土壤类型预设：</span><button class="btn btn-sm btn-outline" onclick="setSoilPreset('sand')">砂土</button><button class="btn btn-sm btn-outline" onclick="setSoilPreset('loamy_sand')">壤砂土</button><button class="btn btn-sm btn-outline" onclick="setSoilPreset('loam')">壤土</button><button class="btn btn-sm btn-outline" onclick="setSoilPreset('clay_loam')">黏壤土</button><button class="btn btn-sm btn-outline" onclick="setSoilPreset('clay')">黏土</button></div>
+<div class="gauge-container"><svg class="gauge-svg" viewBox="0 0 200 120"><defs><linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#ef4444"/><stop offset="34%" style="stop-color:#f59e0b"/><stop offset="68%" style="stop-color:#facc15"/><stop offset="100%" style="stop-color:#10b981"/></linearGradient></defs><path d="M20,105 A70,70 0 0,1 180,105" fill="none" stroke="#e5e7eb" stroke-width="18" stroke-linecap="round"/><path id="gauge-arc" d="M20,105 A70,70 0 0,1 100,105" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round"/><line x1="128.8" y1="45" x2="128.8" y2="60" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/><text x="124" y="38" fill="#ef4444" font-size="11" font-weight="700">0.68</text><text x="100" y="100" text-anchor="middle" font-size="11" fill="#64748b">FASW</text></svg><div class="gauge-value" id="fasw-display">0.50</div><div class="gauge-label">有效水占比</div></div>
+<div style="position:relative;"><div class="progress-bar-bg"><div class="progress-bar-fill" id="fasw-bar" style="width:50%;background:linear-gradient(90deg,#f59e0b,#10b981);">0.50</div><div class="progress-threshold" style="left:68%;"></div></div></div>
+<div id="soil-results" style="margin-top:16px;"></div>
+<button class="btn btn-primary" onclick="calcSoil()" style="width:100%;margin-top:8px;justify-content:center;">🔄 重新计算土壤水分</button>
+</div>
+<div class="card" id="fert-module">
+<div class="card-header"><div class="card-icon blue">🧪</div><h3>模块二 · 施肥决策（供需平衡法）</h3></div>
+<div class="form-group"><label>作物当日需氮量（需要的）<span class="hint">(kg/ha)</span></label><input type="number" id="crop-n-demand" value="3.5" step="0.01" min="0" max="20" onchange="calcFert()"></div>
+<div class="divider"></div>
+<div style="font-size:0.85rem;color:var(--text-secondary);font-weight:600;margin-bottom:8px;">📥 回水养分（已有的）</div>
+<div class="form-row"><div class="form-group"><label>回水可用量 <span class="hint">(m³/ha)</span></label><input type="number" id="return-water-vol" value="25" step="0.1" min="0" max="500" onchange="calcFertAndReturn()"></div><div class="form-group"><label>回水氮浓度 <span class="hint">(mg/L)</span></label><input type="number" id="return-n-conc" value="15" step="0.1" min="0" max="200" onchange="calcFertAndReturn()"></div></div>
+<div class="result-box info" id="return-n-box"><span class="result-icon">♻️</span><span>回水氮贡献量（已有的）：<strong id="return-n-contrib">0.38</strong> kg/ha</span></div>
+<div class="divider"></div>
+<div id="fert-result" style="margin-top:8px;"></div>
+<div class="result-box info" style="margin-top:12px;"><span class="result-icon">📐</span><span>需补肥量 = 需要的 − 已有的 = <strong id="net-fert-display">--</strong> kg/ha</span></div>
+<button class="btn btn-primary" onclick="calcFert()" style="width:100%;margin-top:8px;justify-content:center;">🔄 重新计算施肥量</button>
+</div>
+</div>
+<div class="grid-2">
+<div class="card" id="recycle-module">
+<div class="card-header"><div class="card-icon purple">♻️</div><h3>模块三 · 回水循环利用效益</h3></div>
+<table class="simple-table" id="recycle-table"><thead><tr><th>指标</th><th>数值</th><th>说明</th></tr></thead><tbody><tr><td>回水可用量</td><td id="rw-vol">25.0 m³/ha</td><td>集水井可用存量</td></tr><tr><td>回水氮浓度</td><td id="rw-n">15.0 mg/L</td><td>水质传感器实测</td></tr><tr><td>回水氮贡献</td><td id="rw-n-contrib">0.38 kg/ha</td><td>= 水量 × 浓度 / 1000</td></tr><tr><td>可节约新鲜水量</td><td id="rw-save-water">25.0 m³/ha</td><td>回用水替换新鲜水</td></tr><tr><td>可节约纯肥量</td><td id="rw-save-fert">0.38 kg/ha</td><td>回用养分抵扣施肥</td></tr></tbody></table>
+<button class="btn btn-primary" onclick="calcFertAndReturn()" style="width:100%;margin-top:8px;justify-content:center;">🔄 更新回水计算</button>
+</div>
+<div class="card" id="drain-module">
+<div class="card-header"><div class="card-icon amber">🌧️</div><h3>模块四 · 排水决策（未来三日应急预判）</h3></div>
+<div style="font-size:0.85rem;color:var(--text-secondary);font-weight:600;margin-bottom:10px;">📡 气象暴雨预警 — 未来三日降雨预报</div>
+<div class="forecast-row">
+<div class="forecast-card" id="fc-day1"><div class="day">明日</div><div class="icon">☀️</div><input type="number" id="rain-day1" value="0" step="0.1" min="0" max="200" onchange="updateForecastCards();calcDrain()" style="width:80px;text-align:center;margin-top:6px;"><div style="font-size:0.75rem;color:var(--text-secondary);">mm/日</div></div>
+<div class="forecast-card" id="fc-day2"><div class="day">第2日</div><div class="icon">☀️</div><input type="number" id="rain-day2" value="0" step="0.1" min="0" max="200" onchange="updateForecastCards();calcDrain()" style="width:80px;text-align:center;margin-top:6px;"><div style="font-size:0.75rem;color:var(--text-secondary);">mm/日</div></div>
+<div class="forecast-card" id="fc-day3"><div class="day">第3日</div><div class="icon">☀️</div><input type="number" id="rain-day3" value="0" step="0.1" min="0" max="200" onchange="updateForecastCards();calcDrain()" style="width:80px;text-align:center;margin-top:6px;"><div style="font-size:0.75rem;color:var(--text-secondary);">mm/日</div></div>
+</div>
+<div class="form-row"><div class="form-group"><label>暴雨预警阈值 <span class="hint">(mm/3日累计)</span></label><input type="number" id="rain-threshold" value="25" step="1" min="5" max="100" onchange="calcDrain()"></div><div class="form-group"><label>暴雨强度系数 <span class="hint">(有效降雨比例)</span></label><input type="number" id="rain-efficiency" value="0.70" step="0.05" min="0.1" max="1" onchange="calcDrain()"></div></div>
+<div id="drain-result"></div><div id="drain-alert"></div>
+<button class="btn btn-primary" onclick="calcDrain()" style="width:100%;margin-top:8px;justify-content:center;">🔄 重新预判排水</button>
+</div>
+</div>
+<div class="decision-box" id="decision-summary"><h3>📋 综合决策摘要</h3><div id="decision-content" style="margin-top:8px;font-size:0.95rem;opacity:0.9;">请输入各模块参数后，系统将自动生成综合决策建议。</div><div class="decision-items" id="decision-items"><div class="decision-item"><div class="d-label">💧 灌溉建议</div><div class="d-value" id="dec-irrigation">--</div></div><div class="decision-item"><div class="d-label">🧪 施肥建议</div><div class="d-value" id="dec-fertilizer">--</div></div><div class="decision-item"><div class="d-label">🌧️ 排水建议</div><div class="d-value" id="dec-drainage">--</div></div><div class="decision-item"><div class="d-label">♻️ 回水利用</div><div class="d-value" id="dec-recycle">--</div></div></div></div>
+</div>
+<div class="footer">智水云控 — APSIM模型驱动的棉田灌排肥协同与回水循环利用系统 &nbsp;|&nbsp; 中国农业大学 水利与智能工程学院</div>
+<script>
+var soilData = { fc: 30, wp: 12, current: 22, rootDepth: 60, taw: 0, asw: 0, fasw: 0, irrigateMm: 0, needIrrigate: false };
+var fertData = { cropN: 3.5, returnVol: 25, returnNConc: 15, returnN: 0, netFert: 0 };
+var drainData = { rain1: 0, rain2: 0, rain3: 0, total: 0, threshold: 25, efficiency: 0.7, needDrain: false, drainMm: 0, targetFasw: 0 };
+var soilPresets = { sand: { fc: 15, wp: 5 }, loamy_sand: { fc: 20, wp: 7 }, loam: { fc: 30, wp: 12 }, clay_loam: { fc: 38, wp: 18 }, clay: { fc: 45, wp: 25 } };
+function setSoilPreset(type) { var p = soilPresets[type]; if (!p) return; document.getElementById('fc').value = p.fc; document.getElementById('wp').value = p.wp; calcSoil(); }
+function sliderUpdate() { var v = parseFloat(document.getElementById('moisture-slider').value); document.getElementById('current-moisture').value = v.toFixed(1); document.getElementById('slider-val').textContent = v.toFixed(1)+'%'; calcSoil(); }
+function calcSoil() {
+  var fc = parseFloat(document.getElementById('fc').value) || 30;
+  var wp = parseFloat(document.getElementById('wp').value) || 12;
+  var current = parseFloat(document.getElementById('current-moisture').value) || 22;
+  var rootDepth = parseFloat(document.getElementById('root-depth').value) || 60;
+  document.getElementById('moisture-slider').value = current;
+  document.getElementById('slider-val').textContent = current.toFixed(1)+'%';
+  var taw = fc - wp;
+  var asw = current - wp;
+  var fasw = Math.max(0, Math.min(1, asw / Math.max(taw, 0.01)));
+  var needIrrigate = fasw < 0.68;
+  var deficit = fc - current;
+  var irrigateMmClamped = (current >= fc || !needIrrigate) ? 0 : Math.max(0, deficit / 100 * rootDepth * 10);
+  soilData = { fc: fc, wp: wp, current: current, rootDepth: rootDepth, taw: taw, asw: asw, fasw: fasw, irrigateMm: irrigateMmClamped, needIrrigate: needIrrigate };
+  updateSoilUI();
+  updateAllStatus();
+}
+function updateSoilUI() {
+  var fc = soilData.fc, wp = soilData.wp, current = soilData.current, rootDepth = soilData.rootDepth, taw = soilData.taw, asw = soilData.asw, fasw = soilData.fasw, irrigateMm = soilData.irrigateMm, needIrrigate = soilData.needIrrigate;
+  document.getElementById('fasw-display').textContent = fasw.toFixed(2);
+  document.getElementById('status-fasw').textContent = fasw.toFixed(2);
+  var gaugeArc = document.getElementById('gauge-arc');
+  var clampedFasw = Math.max(0, Math.min(1, fasw));
+  var startAngle = 200;
+  var endAngle = startAngle - 160 * clampedFasw;
+  var rad = function(deg) { return deg * Math.PI / 180; };
+  var cx = 100, cy = 105, r = 70;
+  var x1 = cx + r * Math.cos(rad(startAngle));
+  var y1 = cy + r * Math.sin(rad(startAngle));
+  var x2 = cx + r * Math.cos(rad(endAngle));
+  var y2 = cy + r * Math.sin(rad(endAngle));
+  gaugeArc.setAttribute('d', 'M'+x1.toFixed(1)+','+y1.toFixed(1)+' A'+r+','+r+' 0 0,1 '+x2.toFixed(1)+','+y2.toFixed(1));
+  var bar = document.getElementById('fasw-bar');
+  bar.style.width = (clampedFasw * 100) + '%';
+  bar.textContent = fasw.toFixed(2);
+  bar.style.background = fasw < 0.68 ? 'linear-gradient(90deg, #ef4444, #f59e0b)' : 'linear-gradient(90deg, #10b981, #059669)';
+  var h = '';
+  if (needIrrigate && current < fc) {
+    h = '<div class="result-box irrigate"><span class="result-icon pulse">⚠️</span><div><div><strong>需要灌溉！</strong>FASW = '+fasw.toFixed(2)+' &lt; 阈值 0.68</div><div style="font-size:0.82rem;margin-top:4px;">TAW = '+taw.toFixed(1)+'% | ASW = '+asw.toFixed(1)+'% | 水分亏缺 = '+(fc-current).toFixed(1)+'% | <strong>需灌水量 ≈ '+irrigateMm.toFixed(1)+' mm</strong>（补水至田间持水量 FASW=1.0）</div></div></div>';
+    h += '<table class="simple-table" style="margin-top:8px;"><tr><td>总有效水容量 TAW</td><td><strong>'+taw.toFixed(1)+'%</strong></td><td>= 田间持水量 − 萎蔫系数</td></tr><tr><td>现存有效水量 ASW</td><td><strong>'+asw.toFixed(1)+'%</strong></td><td>= 当前含水量 − 萎蔫系数</td></tr><tr><td>有效水占比 FASW</td><td><span class="tag tag-red">'+fasw.toFixed(2)+'</span></td><td>= ASW / TAW &lt; 0.68</td></tr><tr><td>灌溉量</td><td><strong style="color:#dc2626;">'+irrigateMm.toFixed(1)+' mm</strong></td><td>补水至田间持水量</td></tr></table>';
+  } else if (current >= fc) {
+    h = '<div class="result-box info"><span class="result-icon">💧</span><div><div><strong>土壤水分充足</strong>，当前含水量已超过田间持水量</div><div style="font-size:0.82rem;margin-top:4px;">FASW = '+fasw.toFixed(2)+' | 当前含水量 '+current+'% > 田间持水量 '+fc+'%</div></div></div>';
+    h += '<table class="simple-table" style="margin-top:8px;"><tr><td>总有效水容量 TAW</td><td><strong>'+taw.toFixed(1)+'%</strong></td><td>= 田间持水量 − 萎蔫系数</td></tr><tr><td>现存有效水量 ASW</td><td><strong>'+asw.toFixed(1)+'%</strong></td><td>= 当前含水量 − 萎蔫系数</td></tr><tr><td>有效水占比 FASW</td><td><span class="tag tag-green">'+fasw.toFixed(2)+'</span></td><td>= ASW / TAW</td></tr><tr><td>灌溉量</td><td><strong>0 mm</strong></td><td>无需灌溉</td></tr></table>';
+  } else {
+    h = '<div class="result-box safe"><span class="result-icon">✅</span><div><div><strong>土壤水分正常</strong>，FASW = '+fasw.toFixed(2)+' ≥ 阈值 0.68，无需灌溉</div><div style="font-size:0.82rem;margin-top:4px;">TAW = '+taw.toFixed(1)+'% | ASW = '+asw.toFixed(1)+'%</div></div></div>';
+    h += '<table class="simple-table" style="margin-top:8px;"><tr><td>总有效水容量 TAW</td><td><strong>'+taw.toFixed(1)+'%</strong></td><td>= 田间持水量 − 萎蔫系数</td></tr><tr><td>现存有效水量 ASW</td><td><strong>'+asw.toFixed(1)+'%</strong></td><td>= 当前含水量 − 萎蔫系数</td></tr><tr><td>有效水占比 FASW</td><td><span class="tag tag-green">'+fasw.toFixed(2)+'</span></td><td>= ASW / TAW ≥ 0.68</td></tr><tr><td>灌溉量</td><td><strong>0 mm</strong></td><td>无需灌溉</td></tr></table>';
+  }
+  document.getElementById('soil-results').innerHTML = h;
+}
+function calcFertAndReturn() {
+  var vol = parseFloat(document.getElementById('return-water-vol').value) || 0;
+  var conc = parseFloat(document.getElementById('return-n-conc').value) || 0;
+  var rn = vol * conc / 1000;
+  document.getElementById('return-n-contrib').textContent = rn.toFixed(2);
+  document.getElementById('rw-vol').textContent = vol.toFixed(1)+' m³/ha';
+  document.getElementById('rw-n').textContent = conc.toFixed(1)+' mg/L';
+  document.getElementById('rw-n-contrib').textContent = rn.toFixed(2)+' kg/ha';
+  document.getElementById('rw-save-water').textContent = vol.toFixed(1)+' m³/ha';
+  document.getElementById('rw-save-fert').textContent = rn.toFixed(2)+' kg/ha';
+  fertData.returnVol = vol; fertData.returnNConc = conc; fertData.returnN = rn;
+  calcFert();
+}
+function calcFert() {
+  var cropN = parseFloat(document.getElementById('crop-n-demand').value) || 0;
+  var vol = parseFloat(document.getElementById('return-water-vol').value) || 0;
+  var conc = parseFloat(document.getElementById('return-n-conc').value) || 0;
+  var rn = vol * conc / 1000;
+  var netFert = Math.max(0, cropN - rn);
+  fertData.cropN = cropN; fertData.returnVol = vol; fertData.returnNConc = conc; fertData.returnN = rn; fertData.netFert = netFert;
+  var h = '';
+  if (netFert > 0 && rn > 0) { h = '<div class="result-box warning"><span class="result-icon">🧪</span><div><div><strong>需补充施肥</strong></div><div style="font-size:0.82rem;margin-top:4px;">作物需氮 '+cropN.toFixed(2)+' kg/ha − 回水贡献 '+rn.toFixed(2)+' kg/ha = <strong>净施肥 '+netFert.toFixed(2)+' kg/ha</strong></div></div></div>'; }
+  else if (netFert > 0) { h = '<div class="result-box warning"><span class="result-icon">🧪</span><div><div><strong>需补充施肥 '+netFert.toFixed(2)+' kg/ha</strong>（无回水贡献）</div></div></div>'; }
+  else { h = '<div class="result-box safe"><span class="result-icon">✅</span><div><div><strong>回水养分已满足当日需求</strong></div><div style="font-size:0.82rem;margin-top:4px;">回水贡献 '+rn.toFixed(2)+' kg/ha ≥ 作物需氮 '+cropN.toFixed(2)+' kg/ha，无需额外施肥</div></div></div>'; }
+  document.getElementById('fert-result').innerHTML = h;
+  document.getElementById('net-fert-display').textContent = netFert.toFixed(2);
+  document.getElementById('status-fert').textContent = netFert.toFixed(2)+' kg/ha';
+  document.getElementById('status-recycle').textContent = rn.toFixed(2)+' kg/ha';
+  document.getElementById('return-n-contrib').textContent = rn.toFixed(2);
+  document.getElementById('rw-vol').textContent = vol.toFixed(1)+' m³/ha';
+  document.getElementById('rw-n').textContent = conc.toFixed(1)+' mg/L';
+  document.getElementById('rw-n-contrib').textContent = rn.toFixed(2)+' kg/ha';
+  document.getElementById('rw-save-water').textContent = vol.toFixed(1)+' m³/ha';
+  document.getElementById('rw-save-fert').textContent = rn.toFixed(2)+' kg/ha';
+  updateAllStatus();
+}
+function updateForecastCards() {
+  var r1 = parseFloat(document.getElementById('rain-day1').value) || 0;
+  var r2 = parseFloat(document.getElementById('rain-day2').value) || 0;
+  var r3 = parseFloat(document.getElementById('rain-day3').value) || 0;
+  [r1, r2, r3].forEach(function(r, i) {
+    var card = document.getElementById('fc-day'+(i+1));
+    var icon = card.querySelector('.icon');
+    card.classList.remove('rainy', 'storm');
+    if (r > 50) { card.classList.add('storm'); icon.innerHTML = '⛈️'; }
+    else if (r > 10) { card.classList.add('rainy'); icon.innerHTML = '🌧️'; }
+    else if (r > 0) { card.classList.add('rainy'); icon.innerHTML = '🌦️'; }
+    else { icon.innerHTML = '☀️'; }
+  });
+}
+function calcDrain() {
+  var r1 = parseFloat(document.getElementById('rain-day1').value) || 0;
+  var r2 = parseFloat(document.getElementById('rain-day2').value) || 0;
+  var r3 = parseFloat(document.getElementById('rain-day3').value) || 0;
+  var threshold = parseFloat(document.getElementById('rain-threshold').value) || 25;
+  var efficiency = parseFloat(document.getElementById('rain-efficiency').value) || 0.7;
+  var totalRain = r1 + r2 + r3;
+  var effectiveRain = totalRain * efficiency;
+  var fc = soilData.fc, current = soilData.current, wp = soilData.wp, rootDepth = soilData.rootDepth;
+  var currentStorage = current / 100 * rootDepth * 10;
+  var fcStorage = fc / 100 * rootDepth * 10;
+  var afterRainStorage = currentStorage + effectiveRain;
+  var needDrain = totalRain >= threshold && afterRainStorage > fcStorage;
+  var excessWater = Math.max(0, afterRainStorage - fcStorage);
+  var targetStorage = Math.max(0, fcStorage - effectiveRain);
+  var drainMm = needDrain ? Math.max(0, currentStorage - targetStorage) : 0;
+  var targetFasw = needDrain ? Math.max(0, (targetStorage / (rootDepth * 10) * 100 - wp) / Math.max(fc - wp, 0.01)) : 0;
+  drainData = { rain1: r1, rain2: r2, rain3: r3, total: totalRain, threshold: threshold, efficiency: efficiency, effectiveRain: effectiveRain, needDrain: needDrain, drainMm: drainMm, excessWater: excessWater, targetFasw: targetFasw, afterRainStorage: afterRainStorage, fcStorage: fcStorage };
+  var resultHtml = '', alertHtml = '';
+  if (needDrain) {
+    resultHtml = '<div style="margin-top:12px;"><table class="simple-table"><tr><td>🌧️ 三日累计降雨</td><td><strong>'+totalRain.toFixed(1)+' mm</strong></td><td>≥ 阈值 '+threshold+' mm</td></tr><tr><td>📐 有效降雨量</td><td><strong>'+effectiveRain.toFixed(1)+' mm</strong></td><td>× 系数 '+efficiency+'</td></tr><tr><td>💧 当前根区储水</td><td>'+currentStorage.toFixed(1)+' mm</td><td>'+current.toFixed(1)+'% × '+rootDepth+'cm</td></tr><tr><td>🏔️ 田间持水储水</td><td>'+fcStorage.toFixed(1)+' mm</td><td>上限</td></tr><tr><td>⚠️ 雨后预计储水</td><td><span style="color:#dc2626;font-weight:700;">'+afterRainStorage.toFixed(1)+' mm</span></td><td>超限 '+excessWater.toFixed(1)+' mm</td></tr><tr><td>🚨 <strong>建议预排量</strong></td><td><strong style="color:#dc2626;font-size:1.05rem;">'+drainMm.toFixed(1)+' mm</strong></td><td>降至安全水位</td></tr><tr><td>🎯 预排目标FASW</td><td><strong>'+targetFasw.toFixed(2)+'</strong></td><td>为降雨腾出调蓄空间</td></tr></table></div>';
+    alertHtml = '<div class="alert-banner emergency"><span style="font-size:1.5rem;">🚨</span><div><div><strong>应急防涝模式启动！</strong></div><div style="font-size:0.82rem;margin-top:4px;">未来三日预报降雨 '+Math.round(totalRain)+' mm ≥ 阈值 '+threshold+' mm，建议立即执行预排。<br>➤ 关闭进水阀门，暂停灌溉计划<br>➤ 调节集水井抽水泵，预排 '+drainMm.toFixed(1)+' mm<br>➤ 目标FASW降至 '+targetFasw.toFixed(2)+'，为降雨腾出 '+effectiveRain.toFixed(1)+' mm 调蓄空间</div></div></div>';
+    document.getElementById('status-drain').innerHTML = '<span style="color:#dc2626;">⚠️ 需排水</span>';
+  } else if (totalRain >= threshold) {
+    resultHtml = '<div style="margin-top:12px;"><table class="simple-table"><tr><td>🌧️ 三日累计降雨</td><td><strong>'+totalRain.toFixed(1)+' mm</strong></td><td>≥ 阈值 '+threshold+' mm</td></tr><tr><td>📐 有效降雨量</td><td><strong>'+effectiveRain.toFixed(1)+' mm</strong></td><td>× 系数 '+efficiency+'</td></tr><tr><td>💧 当前根区储水</td><td>'+currentStorage.toFixed(1)+' mm</td><td>土壤有足够空间</td></tr><tr><td>✅ 雨后预计储水</td><td><span style="color:#16a34a;font-weight:700;">'+afterRainStorage.toFixed(1)+' mm</span></td><td>不超过田间持水量</td></tr></table></div>';
+    alertHtml = '<div class="alert-banner normal"><span style="font-size:1.5rem;">📊</span><div><div><strong>有降雨但无需排水</strong></div><div style="font-size:0.82rem;margin-top:4px;">虽然预报有降雨，但当前土壤储水空间充足（可容纳 '+(fcStorage-currentStorage).toFixed(1)+' mm），无需预排。持续监测。</div></div></div>';
+    document.getElementById('status-drain').innerHTML = '<span style="color:#f59e0b;">📊 监测中</span>';
+  } else {
+    resultHtml = '<div style="margin-top:12px;"><table class="simple-table"><tr><td>🌧️ 三日累计降雨</td><td><strong>'+totalRain.toFixed(1)+' mm</strong></td><td>&lt; 阈值 '+threshold+' mm</td></tr><tr><td>✅ 排水状态</td><td><span class="tag tag-green">无需排水</span></td><td>无暴雨风险</td></tr></table></div>';
+    alertHtml = '<div class="alert-banner normal"><span style="font-size:1.5rem;">☀️</span><div><div><strong>天气正常，无需排水</strong></div><div style="font-size:0.82rem;margin-top:4px;">未来三日无暴雨预警，维持正常灌溉计划。</div></div></div>';
+    document.getElementById('status-drain').innerHTML = '<span style="color:#10b981;">✅ 正常</span>';
+  }
+  document.getElementById('drain-result').innerHTML = resultHtml;
+  document.getElementById('drain-alert').innerHTML = alertHtml;
+  updateAllStatus();
+}
+function updateAllStatus() {
+  var fasw = soilData.fasw, needIrrigate = soilData.needIrrigate, irrigateMm = soilData.irrigateMm;
+  var netFert = fertData.netFert, returnN = fertData.returnN;
+  var needDrain = drainData.needDrain, drainMm = drainData.drainMm, total = drainData.total;
+  var irrDec = document.getElementById('dec-irrigation');
+  if (needIrrigate) { irrDec.innerHTML = '⚠️ 需灌溉<br><small>'+Math.round(irrigateMm)+' mm</small>'; irrDec.style.color = '#fbbf24'; }
+  else { irrDec.innerHTML = '✅ 无需灌溉<br><small>FASW='+fasw.toFixed(2)+'</small>'; irrDec.style.color = 'white'; }
+  var fertDec = document.getElementById('dec-fertilizer');
+  if (netFert > 0) { fertDec.innerHTML = '🧪 施肥<br><small>'+netFert.toFixed(1)+' kg/ha</small>'; fertDec.style.color = '#fbbf24'; }
+  else { fertDec.innerHTML = '✅ 无需施肥<br><small>回水已满足</small>'; fertDec.style.color = 'white'; }
+  var drainDec = document.getElementById('dec-drainage');
+  if (needDrain) { drainDec.innerHTML = '🚨 启动排水<br><small>预排'+Math.round(drainMm)+'mm</small>'; drainDec.style.color = '#fca5a5'; }
+  else if (total > 0) { drainDec.innerHTML = '📊 监测中<br><small>降雨'+Math.round(total)+'mm</small>'; drainDec.style.color = '#fbbf24'; }
+  else { drainDec.innerHTML = '☀️ 正常<br><small>无暴雨风险</small>'; drainDec.style.color = 'white'; }
+  document.getElementById('dec-recycle').innerHTML = '♻️ 节约<br><small>N '+returnN.toFixed(1)+' kg/ha</small>';
+  document.getElementById('dec-recycle').style.color = 'white';
+  var parts = [];
+  if (needIrrigate) { parts.push('<strong>💧 灌溉：</strong>FASW='+fasw.toFixed(2)+' &lt; 0.68，需补水 <strong>'+irrigateMm.toFixed(1)+' mm</strong> 至田间持水量。'); }
+  else { parts.push('<strong>💧 灌溉：</strong>FASW='+fasw.toFixed(2)+' ≥ 0.68，无需灌溉。'); }
+  if (netFert > 0) { parts.push('<strong>🧪 施肥：</strong>净施肥量 <strong>'+netFert.toFixed(2)+' kg/ha</strong>（已扣除回水贡献 '+returnN.toFixed(2)+' kg/ha）。'); }
+  else { parts.push('<strong>🧪 施肥：</strong>回水养分已满足需求，无需额外施肥。'); }
+  if (needDrain) { parts.push('<strong>🌧️ 排水：</strong>未来三日降雨 '+Math.round(total)+' mm ≥ 阈值，<strong style="color:#fca5a5;">启动防涝应急排水</strong>，预排 '+drainMm.toFixed(1)+' mm。'); }
+  else if (total > 0) { parts.push('<strong>🌧️ 排水：</strong>有降雨但无需排水，土壤储水空间充足。'); }
+  else { parts.push('<strong>🌧️ 排水：</strong>无暴雨风险，正常。'); }
+  document.getElementById('decision-content').innerHTML = parts.join('<br>');
+}
+function init() { calcSoil(); calcFert(); calcDrain(); updateForecastCards(); }
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
